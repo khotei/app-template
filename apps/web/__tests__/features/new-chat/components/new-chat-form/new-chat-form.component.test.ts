@@ -9,6 +9,7 @@ import { firstQuestion } from '@app-template/ui/chat/testing'
 
 import { focusAskField, showAskNotice } from '#chat'
 import { NewChatFormNoDeps } from '#features/new-chat/components/new-chat-form/new-chat-form.component'
+import { holdForm } from '#testing/ask-form.test-util'
 
 const field = HtmlLocator.role('textbox', { name: 'Message' })
 const suggestion = HtmlLocator.role('button', { name: 'Draft an email' })
@@ -23,6 +24,7 @@ describe('NewChatForm', () => {
 
       scene
         .click(suggestion)
+        .pipe(holdForm)
         .expectExact(focusAskField)
         .resolve(HtmlCommand.Focus, { found: true })
         .expect(field)
@@ -34,7 +36,13 @@ describe('NewChatForm', () => {
     Effect.gen(function* () {
       const scene = yield* HtmlScene.make(NewChatFormNoDeps, inNone)
 
-      scene.expect(suggestion).toHaveCount(1).type(field, text).expect(suggestion).toBeAbsent()
+      scene
+        .expect(suggestion)
+        .toHaveCount(1)
+        .type(field, text)
+        .pipe(holdForm)
+        .expect(suggestion)
+        .toBeAbsent()
     }),
   )
 
@@ -44,6 +52,7 @@ describe('NewChatForm', () => {
 
       scene
         .type(field, text)
+        .pipe(holdForm)
         .keydown(field, 'Enter', { repeat: true })
         .expectDefaultPrevented()
         .expectNone()
@@ -56,8 +65,11 @@ describe('NewChatForm', () => {
 
       scene
         .type(field, text)
+        .pipe(holdForm)
         .submit(field)
+        .pipe(holdForm)
         .fail(CreateChat, unreachedError)
+        .pipe(holdForm)
         .expectExact(showAskNotice)
         .resolve(HtmlCommand.ScrollIntoView, { found: true })
     }),

@@ -7,6 +7,7 @@ import { CenteredPage, InlineAlert, Toasts } from '@app-template/ui/web-kit'
 
 import { ApiFailureNotifier } from '#api-failure'
 import { RootLayer } from '#app/root/root.layer'
+import { AskFormsProvider } from '#chat'
 import { chatLayout, ChatPage } from '#pages/chat/chat.page'
 import { homeLayout, HomePage } from '#pages/home/home.page'
 import { PagesLayout } from '#pages/layout/pages-layout.component'
@@ -51,7 +52,7 @@ export const RootNoDeps = Html.component({
           PagesLayout(h, {
             props: { ...layout, path: PagesRoute.printPath(route) },
             slots: {
-              page: [Page, ApiFailureNotifier(h, {})],
+              page: [AskFormsProvider(h, { view: () => Page }), ApiFailureNotifier(h, {})],
             },
           }),
           // On a phone under the layout's header, whose button they would cover.

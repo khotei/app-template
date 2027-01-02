@@ -15,7 +15,8 @@
     "#features/new-chat": "./features/new-chat/index.ts",
     "#identity": "./modules/generic/identity/index.ts",
     "#identity/*": "./modules/generic/identity/*.ts",
-    "#pages/*": "./pages/*.ts"
+    "#pages/*": "./pages/*.ts",
+    "#testing/*": "./__tests__/testing/*.ts"
   },
   "scripts": {
     "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --bun vite"

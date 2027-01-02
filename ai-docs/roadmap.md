@@ -837,11 +837,18 @@ Limits:
 
 ### From `chat-list`
 
-- (2026-12-31) A draft typed in a chat, or a question sent and not yet answered, is lost once the
-  user goes to another chat and comes back by its row: the ask form is kept by the history's entry
-  alone (`restore`, `apps/web/modules/core/chat/components/ask-form/ask-form.logic.ts`), so Back
-  brings it and a link does not. Of a question the api never took nothing is said. The list makes
-  that way one click. Way out: what the form keeps held by chat, above the page's `key`.
+- (2027-01-02) An ask the user leaves in the middle is interrupted, and its text comes back as "may
+  have been sent" even where the api took it, so a second Send can double the question
+  (`AskFormLogic`, `apps/web/modules/core/chat/components/ask-form/ask-form.logic.ts`), against the
+  rule `command-issued-by-who-outlives-it`. A text typed on meanwhile stands under those words in
+  its place, and the asked one is gone. Way out: `AskFormsProvider` runs the ask itself, which then
+  needs a guard so that `CreatedChat` does not open a chat for a user who has left the home page.
+- (2027-01-02) On the home page, in a low window, those words may be out of sight on the return, as
+  only a failed ask scrolls to them (`FailedAsk` in `ask-form.component.ts` and
+  `new-chat-form.component.ts`; read, not run).
+- (2027-01-02) The rule `draft-sits-above-what-its-user-leaves` has the holder of a draft hand it
+  down as a prop or bind the child by `Component.childMany`, and `AskFormLogic` reads it from
+  `AskFormsProvider`. Way out: a provider named in the rule as a third way, on the owner's word.
 - (2026-12-31) An ask in a chat the list last read as ended, whose read of the list then fails, has
   no dot for that reply: `findOwnReads` follows the chats that read held as awaited alone. Way out:
   the asked chat followed whatever the list says.

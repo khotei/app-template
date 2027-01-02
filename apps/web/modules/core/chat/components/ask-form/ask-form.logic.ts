@@ -1,4 +1,4 @@
-import { Match, Option, Schema, String as Str } from 'effect'
+import { HashMap, Match, Option, Schema, String as Str } from 'effect'
 import { Command, Component, UiSchema } from 'effect/ui'
 
 import { ChatId } from '@app-template/domain/chat'
@@ -34,6 +34,9 @@ const AskFormProps = Schema.Struct({
   /** Whether that chat takes an ask now; a draft is typed meanwhile. */
   takesAsk: Schema.Boolean,
 })
+
+/** The form of every chat, and of the home page under no chat. */
+const AskFormsModel = Schema.HashMap(AskFormProps.fields.chatId, AskFormModel)
 
 export const AskFormMessage = UiSchema.TaggedEnum({
   FailedAsk: { delivery: AskDelivery },
@@ -101,7 +104,7 @@ const settle = ({ draft }: typeof AskFormModel.Type, text: string) => ({
   draft: draft === text ? '' : draft,
 })
 
-/** What the form shows of its Model. */
+/** What is drawn of a form. */
 type AskFormShown = {
   readonly canSend: boolean
   readonly draft: string
@@ -112,6 +115,16 @@ type AskFormShown = {
 }
 
 export class AskFormPolicy {
+  /** The form of one chat: empty until the user typed there. */
+  static readonly getForm = (
+    forms: typeof AskFormsModel.Type,
+    chatId: typeof AskFormProps.fields.chatId.Type,
+  ): typeof AskFormModel.Type =>
+    Option.getOrElse(HashMap.get(forms, chatId), () => ({
+      delivery: AskDelivery.Idle(),
+      draft: '',
+    }))
+
   /**
    * None unless the chat takes an ask, no ask is out, the user is known and `MessageString` takes the
    * draft.
@@ -141,14 +154,14 @@ export class AskFormPolicy {
    * would be typed on meanwhile stays behind: the field only reads until then.
    */
   static readonly buildShown = (
-    model: typeof AskFormModel.Type,
+    form: typeof AskFormModel.Type,
     props: typeof AskFormProps.Type,
   ): AskFormShown => {
-    const { delivery, draft } = model
+    const { delivery, draft } = form
     const isOver = MessageLength.isOver(draft)
 
     return {
-      canSend: Option.isSome(AskFormPolicy.buildAsk(model, props)),
+      canSend: Option.isSome(AskFormPolicy.buildAsk(form, props)),
       draft,
       length: isOver ? AskText.buildLength(draft) : undefined,
       notice: isOver
@@ -174,7 +187,10 @@ export class AskFormPolicy {
     }
   }
 
-  /** What Back brings of a form: its draft, and that an ask left in the middle ended unheard. */
+  /**
+   * What the user comes back to of a form they left: its draft, and that an ask left in the middle
+   * ended unheard.
+   */
   static readonly buildRestored = ({
     delivery,
     draft,
@@ -191,29 +207,93 @@ export class AskFormPolicy {
   })
 }
 
+export const AskFormsMessage = UiSchema.TaggedEnum({
+  ChangedForm: { chatId: AskFormProps.fields.chatId, form: AskFormModel },
+  ChangedOpenForm: {},
+})
+
+/**
+ * Holds the forms above the pages, so that each is as the user left it, whichever way they come
+ * back, until the page is reloaded or what it is drawn in goes. The open form reports its chat: once
+ * it is left, no answer to its ask is heard.
+ */
+export const AskFormsProvider = Component.define({
+  message: AskFormsMessage,
+  model: AskFormsModel,
+  name: 'AskFormsProvider',
+  // Saved with the history, a draft would be there for the next user of the browser.
+  restore: false,
+  shares: {
+    collects: {
+      onChange: () => AskFormsMessage.ChangedOpenForm(),
+      schema: AskFormProps.fields.chatId,
+    },
+    receives: ['ChangedForm'],
+    value: ({ model }) => model,
+  },
+}).make({
+  init: () => HashMap.empty(),
+  update: {
+    ChangedForm: ($, { chatId, form }) => HashMap.set($.model, chatId, form),
+    ChangedOpenForm: ($) => HashMap.map($.model, (form) => AskFormPolicy.buildRestored(form)),
+  },
+})
+
+const toChangedForm = ({ chatId }: typeof AskFormProps.Type, form: typeof AskFormModel.Type) =>
+  AskFormsMessage.ChangedForm({ chatId, form })
+
 /** The form a user asks with, without its view: `AskForm` and the form of a new chat each draw it. */
 export const AskFormLogic = Component.define({
   events: AskFormEvent,
   message: AskFormMessage,
-  model: AskFormModel,
+  model: Schema.Struct({}),
   name: 'AskForm',
   props: AskFormProps,
-  restore: (model) => AskFormPolicy.buildRestored(model),
+  reads: { forms: { provider: AskFormsProvider, report: (_, { chatId }) => chatId } },
 }).logic({
-  init: () => ({ delivery: AskDelivery.Idle(), draft: '' }),
+  init: () => ({}),
   update: {
-    FailedAsk: ($, { delivery }) => $.evolve({ delivery }),
-    PickedSuggestion: ($, { text }) =>
-      AskFormPolicy.isOpenToSuggestion($.model) ? $.set(edit($.model, text)) : $.model,
-    RequestedAsk: ($) =>
-      Option.match(AskFormPolicy.buildAsk($.model, $.props), {
+    FailedAsk: ($, { delivery }) =>
+      $.send(
+        AskFormsProvider,
+        toChangedForm($.props, {
+          ...AskFormPolicy.getForm($.reads.forms, $.props.chatId),
+          delivery,
+        }),
+      ),
+    PickedSuggestion: ($, { text }) => {
+      const form = AskFormPolicy.getForm($.reads.forms, $.props.chatId)
+
+      return AskFormPolicy.isOpenToSuggestion(form)
+        ? $.send(AskFormsProvider, toChangedForm($.props, edit(form, text)))
+        : $.model
+    },
+    RequestedAsk: ($) => {
+      const form = AskFormPolicy.getForm($.reads.forms, $.props.chatId)
+
+      return Option.match(AskFormPolicy.buildAsk(form, $.props), {
         onNone: () => $.model,
         onSome: (text) =>
-          $.evolve({ delivery: AskDelivery.Asking() }).run(ask($.props.chatId, text)),
-      }),
-    SucceededAskMessage: ($, { text }) => $.set(settle($.model, text)),
+          $.send(
+            AskFormsProvider,
+            toChangedForm($.props, { ...form, delivery: AskDelivery.Asking() }),
+          ).run(ask($.props.chatId, text)),
+      })
+    },
+    SucceededAskMessage: ($, { text }) =>
+      $.send(
+        AskFormsProvider,
+        toChangedForm($.props, settle(AskFormPolicy.getForm($.reads.forms, $.props.chatId), text)),
+      ),
     SucceededCreateChat: ($, { chatId, text }) =>
-      $.set(settle($.model, text)).emit(AskFormEvent.CreatedChat({ chatId })),
-    UpdatedDraft: ($, { text }) => $.set(edit($.model, text)),
+      $.send(
+        AskFormsProvider,
+        toChangedForm($.props, settle(AskFormPolicy.getForm($.reads.forms, $.props.chatId), text)),
+      ).emit(AskFormEvent.CreatedChat({ chatId })),
+    UpdatedDraft: ($, { text }) =>
+      $.send(
+        AskFormsProvider,
+        toChangedForm($.props, edit(AskFormPolicy.getForm($.reads.forms, $.props.chatId), text)),
+      ),
   },
 })

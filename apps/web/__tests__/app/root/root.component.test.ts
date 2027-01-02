@@ -58,6 +58,7 @@ const anotherChat = PagesRoute.Chat.href({ params: { chatId: anotherChatId } })
 const home = PagesRoute.Home.href()
 const ask = `POST ${messagesPath}`
 const reads = `GET ${messagesPath}`
+const anotherReads = `GET /chats/${anotherChatId}/messages`
 
 /** The api's address, in the page's settings. */
 const WebConfigTest = ConfigProvider.layer(ConfigProvider.fromUnknown({ VITE_API_URL: apiUrl }))
@@ -406,7 +407,7 @@ describe('Root', () => {
     it.effect('of a phone closes as one chat gives way to another', () => {
       const { fetch } = scriptPage({
         ...knownUser(answerReplied),
-        [`GET /chats/${anotherChatId}/messages`]: [answerReplied],
+        [anotherReads]: [answerReplied],
       })
       return Effect.gen(function* () {
         const router = yield* Router.Router
@@ -851,6 +852,157 @@ describe('Root', () => {
         yield* play.expect(Locator.text('Your message may have been sent.')).toHaveCount(1)
       }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
     })
+  })
+
+  describe('a form left and come back to by a link', () => {
+    it.effect('holds the draft of its own chat', () => {
+      const { fetch } = scriptPage({
+        ...knownUser(answerReplied, answerReplied),
+        [anotherReads]: [answerReplied, answerReplied],
+      })
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, firstQuestion)
+        yield* router.navigate(anotherChat)
+        yield* play.expect(field).toHaveValue('')
+        yield* play.type(field, secondQuestion)
+
+        yield* router.navigate(chat)
+        yield* play.expect(field).toHaveValue(firstQuestion)
+        yield* router.navigate(anotherChat)
+
+        yield* play.expect(field).toHaveValue(secondQuestion)
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('holds the draft of the home page', () => {
+      const { fetch } = scriptPage(knownUser(answerReplied))
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, firstQuestion)
+        yield* router.navigate(chat)
+        yield* play.expect(field).toHaveValue('')
+
+        yield* router.navigate(home)
+
+        yield* play.expect(field).toHaveValue(firstQuestion)
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
+
+    it.effect('says of a question not answered yet that it may have been sent', () => {
+      const { fetch } = scriptPage({
+        ...knownUser(...Arr.replicate(answerReplied, 3)),
+        [anotherReads]: [answerReplied],
+        [ask]: [unanswered],
+      })
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, secondQuestion)
+        yield* play.click(send)
+        yield* router.navigate(anotherChat)
+        yield* play.expect(field).toHaveValue('')
+
+        yield* router.navigate(chat)
+
+        yield* play.expect(field).toHaveValue(secondQuestion)
+        yield* play.expect(Locator.text('Your message may have been sent.')).toHaveCount(1)
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('is empty on the home page once its question made a chat', () => {
+      const { fetch } = scriptPage({
+        ...knownUser(answerReplied),
+        'POST /chats': [answerJson(apiChat, 201)],
+      })
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, firstQuestion)
+        yield* play.click(send)
+        yield* play.expect(reply).toHaveCount(1)
+
+        yield* router.navigate(home)
+
+        yield* play
+          .expect(HtmlLocator.role('heading', { name: /^Bring the hard question/ }))
+          .toHaveCount(1)
+        yield* play.expect(field).toHaveValue('')
+      }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
+    })
+  })
+
+  describe('Back to an older visit of a chat', () => {
+    it.effect('shows the draft as it was last typed', () => {
+      const { fetch } = scriptPage({
+        ...knownUser(answerReplied, answerReplied, answerReplied),
+        [anotherReads]: [answerReplied, answerReplied],
+      })
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, firstQuestion)
+        yield* router.navigate(anotherChat)
+        yield* router.navigate(chat)
+        yield* play.type(field, secondQuestion)
+
+        yield* router.back
+        yield* play.expect(field).toHaveValue('')
+        yield* router.back
+
+        yield* play.expect(field).toHaveValue(secondQuestion)
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+
+    it.effect('brings back no question the api took since', () => {
+      const { fetch } = scriptPage({
+        ...knownUser(answerReplied, answerReplied, answerReplied, answerReplied),
+        [anotherReads]: [answerReplied, answerReplied],
+        [ask]: [answerJson(apiSecondMessage, 202)],
+      })
+      return Effect.gen(function* () {
+        const router = yield* Router.Router
+        const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+        yield* play.type(field, secondQuestion)
+        yield* router.navigate(anotherChat)
+        yield* router.navigate(chat)
+        yield* play.type(field, secondQuestion)
+        yield* play.click(send)
+        yield* play.expect(field).toHaveValue('')
+
+        yield* router.back
+        yield* play.expect(field).toHaveCount(1)
+        yield* router.back
+
+        yield* play.expect(field).toHaveValue('')
+      }).pipe(Effect.provide(layerBrowserTest(chat, fetch)))
+    })
+  })
+
+  it.effect('opened again shows no draft of before, which may be of another user', () => {
+    const { fetch } = scriptPage({
+      ...knownUser(answerReplied, answerReplied),
+      'GET /identity': Arr.flatten(Arr.replicate(knownIdentityAnswers['GET /identity'], 2)),
+      'POST /identity': [answerRegistered, answerRegistered],
+    })
+    return Effect.gen(function* () {
+      const router = yield* Router.Router
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+          yield* play.type(field, firstQuestion)
+          yield* router.navigate(chat)
+          yield* play.expect(reply).toHaveCount(1)
+        }),
+      )
+      yield* router.back
+
+      const play = yield* HtmlPlay.make(Root, Router.props(PagesRoute))
+
+      yield* play.expect(field).toHaveValue('')
+    }).pipe(Effect.provide(layerBrowserTest(home, fetch)))
   })
 
   describe('on the server', () => {

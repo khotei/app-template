@@ -20,6 +20,7 @@ import {
 
 import { AskFormNoDeps } from '#chat/components/ask-form/ask-form.component'
 import { askNoticeRef } from '#chat/elements/ask-form/ask-form.view'
+import { holdForm } from '#testing/ask-form.test-util'
 
 const field = HtmlLocator.role('textbox', { name: 'Message' })
 const notice = HtmlLocator.role('status')
@@ -44,10 +45,13 @@ describe('AskForm', () => {
 
       scene
         .type(field, text)
+        .pipe(holdForm)
         .keydown(field, 'Enter')
         .expectDefaultPrevented()
         .expectExact(AskMessage.make({ chatId, text }))
+        .pipe(holdForm)
         .resolve(AskMessage, [firstMessage])
+        .pipe(holdForm)
     }),
   )
 
@@ -58,7 +62,12 @@ describe('AskForm', () => {
     Effect.gen(function* () {
       const scene = yield* HtmlScene.make(AskFormNoDeps, inChat)
 
-      scene.type(field, text).keydown(field, 'Enter', details).expectIgnored().expectNone()
+      scene
+        .type(field, text)
+        .pipe(holdForm)
+        .keydown(field, 'Enter', details)
+        .expectIgnored()
+        .expectNone()
     }),
   )
 
@@ -71,6 +80,7 @@ describe('AskForm', () => {
 
       scene
         .type(field, text)
+        .pipe(holdForm)
         .keydown(on, 'Enter', { repeat: true })
         .expectDefaultPrevented()
         .expectNone()
@@ -107,8 +117,11 @@ describe('AskForm', () => {
 
       scene
         .type(field, text)
+        .pipe(holdForm)
         .submit(field)
+        .pipe(holdForm)
         .fail(AskMessage, error)
+        .pipe(holdForm)
         .expectExact(
           HtmlCommand.scrollIntoView(askNoticeRef, () => Component.noop, {
             behavior: 'instant',
@@ -133,6 +146,7 @@ describe('AskForm', () => {
         .expect(send)
         .toHaveAttribute('disabled', false)
         .type(field, text)
+        .pipe(holdForm)
         .expect(send)
         .toHaveAttribute('aria-disabled', false)
         .expect(field)
@@ -148,6 +162,7 @@ describe('AskForm', () => {
 
       scene
         .type(field, 'a'.repeat(20_001))
+        .pipe(holdForm)
         .expect(notice)
         .toHaveText('Shorten the message to send it.')
         .expect(field)
@@ -167,13 +182,16 @@ describe('AskForm', () => {
 
         scene
           .type(field, text)
+          .pipe(holdForm)
           .expect(field)
           .toHaveAttribute('readonly', false)
           .submit(field)
+          .pipe(holdForm)
           .keepPending(CreateChat)
           .expect(field)
           .toHaveAttribute('readonly')
           .fail(CreateChat, unreachedError)
+          .pipe(holdForm)
           .resolve(HtmlCommand.ScrollIntoView, { found: true })
           .expect(field)
           .toHaveAttribute('readonly', false)
@@ -186,16 +204,20 @@ describe('AskForm', () => {
 
       scene
         .type(field, text)
+        .pipe(holdForm)
         .submit(field)
+        .pipe(holdForm)
         .keepPending(AskMessage)
         .expect(notice)
         .toHaveText('')
         .expect(field)
         .toHaveAttribute('readonly', false)
         .type(field, 'a'.repeat(20_001))
+        .pipe(holdForm)
         .expect(notice)
         .toHaveText('Shorten the message to send it.')
         .resolve(AskMessage, [firstMessage])
+        .pipe(holdForm)
     }),
   )
 })
