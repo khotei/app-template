@@ -4,7 +4,7 @@ import { AsyncResult } from 'effect/reactivity'
 import { Query, UiHttpApi } from 'effect/ui'
 
 import { Api } from '@app-template/api/rest'
-import { ChatId, RunPolicy } from '@app-template/domain/chat'
+import { ChatId, type MessageId, RunPolicy } from '@app-template/domain/chat'
 
 import { ApiClient } from '#api-client'
 
@@ -12,42 +12,63 @@ const { error, success } = UiHttpApi.schemas({ api: Api, endpoint: 'listMessages
 type MessagePage = typeof success.Type
 
 /**
- * `newest` with the held messages from its cursor on. `newest` alone where that would keep one whose
- * Run was active, as no read would end it, and where the cursor names none under a held reply: a
- * reply comes only from a read, while under each question an ask added others may have come unread.
+ * `read` with the held messages from its cursor on. None where that would keep one whose Run was
+ * active, as no read would end it, or where the cursor names none under a held reply: a reply comes
+ * only from a read, while under each question an ask added others may have come unread.
  */
-const extend = (held: MessagePage, newest: MessagePage): MessagePage =>
-  newest.nextCursor.pipe(
+const join = (held: MessagePage, read: MessagePage): Option.Option<MessagePage> =>
+  read.nextCursor.pipe(
     Option.flatMap((cursor) => Arr.findFirstIndex(held.items, ({ id }) => id === cursor)),
     Option.filter((index) =>
       Arr.some(Arr.take(held.items, index), ({ author }) => author === 'assistant'),
     ),
     Option.map((index) => Arr.drop(held.items, index)),
     Option.filter((kept) => !Arr.some(kept, ({ run }) => RunPolicy.isActive(run))),
-    Option.match({
-      onNone: () => newest,
-      onSome: (kept) => ({
-        items: Arr.appendAll(newest.items, kept),
-        nextCursor: held.nextCursor,
-      }),
-    }),
+    Option.map((kept) => ({
+      items: Arr.appendAll(read.items, kept),
+      nextCursor: held.nextCursor,
+    })),
+  )
+
+/** Whether `read` reaches down to the oldest message held. */
+const isCovered = (held: MessagePage, read: MessagePage): boolean =>
+  Option.exists(Arr.last(held.items), (oldest) =>
+    Arr.some(read.items, ({ id }) => id === oldest.id),
   )
 
 /**
  * The newest messages of a chat, the newest first, and the cursor of those before them. A read adds
- * to the ones read before it, so none leaves the screen as new ones come, unless a whole page of new
- * ones came at once. While the page holds a started Run a read asks for that Run alone, and for the
- * messages once it has ended.
+ * to the ones read before it, page by page down to them, so none leaves the screen as new ones come,
+ * unless they fill more than `maxPages`. While the page holds a started Run a read asks for that Run
+ * alone, and for the messages once it has ended.
  */
 export class ListMessages extends Query.Service<ListMessages>()(
   '@app-template/application/ui/modules/core/chat/queries/ListMessages',
   { args: { chatId: ChatId }, error, staleTime: 0, success },
 ) {
+  /** How many pages one read asks for at most, down to the messages held. */
+  static readonly maxPages = 5
+
   static readonly layer = ListMessages.toLayer(
     Effect.gen(function* () {
       const { chats } = yield* ApiClient
 
-      const readNewest = (chatId: ChatId) => chats.listMessages({ params: { chatId }, query: {} })
+      const readPage = (chatId: ChatId, query: { readonly cursor?: MessageId }) =>
+        chats.listMessages({ params: { chatId }, query })
+
+      /** The newest messages, read page by page down to the held ones, at most `maxPages`. */
+      const readDown = Effect.fnUntraced(function* (chatId: ChatId, held: MessagePage) {
+        let read = yield* readPage(chatId, {})
+        for (const _ of Arr.range(2, ListMessages.maxPages)) {
+          const joined = join(held, read)
+          if (Option.isSome(joined)) return joined.value
+          if (Option.isNone(read.nextCursor) || isCovered(held, read)) return read
+
+          const { items, nextCursor } = yield* readPage(chatId, { cursor: read.nextCursor.value })
+          read = { items: Arr.appendAll(read.items, items), nextCursor }
+        }
+        return Option.getOrElse(join(held, read), () => read)
+      })
 
       /**
        * Whether the Run the page holds as started is still active, asked of the api. False for a
@@ -68,17 +89,14 @@ export class ListMessages extends Query.Service<ListMessages>()(
 
       const readAgain = Effect.fnUntraced(function* (chatId: ChatId, held: MessagePage) {
         const isAwaited = yield* readIsAwaited(chatId, held)
-        if (isAwaited) return held
-
-        const newest = yield* readNewest(chatId)
-        return extend(held, newest)
+        return isAwaited ? held : yield* readDown(chatId, held)
       })
 
       return ({ chatId }: { readonly chatId: ChatId }) =>
         ListMessages.peek({ chatId }).pipe(
           Effect.flatMap((result) =>
             Option.match(AsyncResult.value(result), {
-              onNone: () => readNewest(chatId),
+              onNone: () => readPage(chatId, {}),
               onSome: (held) => readAgain(chatId, held),
             }),
           ),
