@@ -17,6 +17,9 @@ export class ChatText {
 
   static readonly unavailable = 'The messages could not be read. Checking again.'
 
+  /** What stands over the messages where the ones before them would. */
+  static readonly olderUnavailable = 'Older messages could not be read.'
+
   /** What stands where the chat would when a bug broke it. */
   static readonly broken = 'The chat broke.'
 

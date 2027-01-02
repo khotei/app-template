@@ -2,14 +2,18 @@ import { Array as Arr, type Duration, Match, Option, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { UiSchema } from 'effect/ui'
 
-import { RunPolicy } from '@app-template/domain/chat'
+import { MessageId, RunPolicy } from '@app-template/domain/chat'
 
 import { changeWait, failedReadWait } from '#chat/domain/chat/chat-read-policy'
 import { UiMessage } from '#chat/domain/message/message.model'
 import type { ListMessages } from '#chat/queries/list-messages.query'
 
-/** Oldest first; empty only while no read has succeeded: a chat is made with its first message. */
-const read = { messages: Schema.Array(UiMessage) }
+const read = {
+  /** Oldest first; empty only while no read has succeeded: a chat is made with its first message. */
+  messages: Schema.Array(UiMessage),
+  /** Where the messages before these start; none once these are all, or while none is read. */
+  nextCursor: Schema.Option(MessageId),
+}
 
 /** What an open chat shows, whatever interface shows it. */
 export const ChatPresentation = UiSchema.TaggedEnum({
@@ -27,26 +31,33 @@ export class ChatPresentationPolicy {
   /** What the chat's last read shows; a failed one keeps the messages read before it. */
   static readonly build = (
     result: AsyncResult.AsyncResult<
-      { readonly items: ReadonlyArray<UiMessage> },
+      {
+        readonly items: ReadonlyArray<UiMessage>
+        readonly nextCursor: Option.Option<MessageId>
+      },
       typeof ListMessages.error.Type
     >,
   ): ChatPresentation => {
-    const messages = Arr.reverse(AsyncResult.getOrElse(result, () => ({ items: [] })).items)
+    const { items, nextCursor } = AsyncResult.getOrElse(result, () => ({
+      items: [],
+      nextCursor: Option.none(),
+    }))
+    const shown = { messages: Arr.reverse(items), nextCursor }
 
     return AsyncResult.matchWithError(result, {
-      onDefect: () => ChatPresentation.Unavailable({ messages }),
+      onDefect: () => ChatPresentation.Unavailable(shown),
       onError: (error) =>
         Match.valueTags(error, {
-          ChatNotFoundError: () => ChatPresentation.NotFound({ messages }),
-          HttpApiClientError: () => ChatPresentation.Unavailable({ messages }),
-          IdentityUnknownError: () => ChatPresentation.UserUnknown({ messages }),
-          RequestInvalidError: () => ChatPresentation.Unavailable({ messages }),
+          ChatNotFoundError: () => ChatPresentation.NotFound(shown),
+          HttpApiClientError: () => ChatPresentation.Unavailable(shown),
+          IdentityUnknownError: () => ChatPresentation.UserUnknown(shown),
+          RequestInvalidError: () => ChatPresentation.Unavailable(shown),
         }),
-      onInitial: () => ChatPresentation.Loading({ messages }),
+      onInitial: () => ChatPresentation.Loading(shown),
       onSuccess: () =>
-        Arr.some(messages, ({ run }) => RunPolicy.isActive(run))
-          ? ChatPresentation.Replying({ messages })
-          : ChatPresentation.Ready({ messages }),
+        Arr.some(items, ({ run }) => RunPolicy.isActive(run))
+          ? ChatPresentation.Replying(shown)
+          : ChatPresentation.Ready(shown),
     })
   }
 

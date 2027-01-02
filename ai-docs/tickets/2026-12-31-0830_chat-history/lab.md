@@ -212,13 +212,13 @@ Two sizes: nothing between them is worth a row. Recommended: minimal.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | `GET /chats/:chatId/messages` by pages · visible: a seeded chat of 70 reads `30 30 10` in Chrome. On the lab's branch alone the web shows the newest 30 until L3 | minimal | build | in progress |
-| L2 | The module of `application/ui`, no screen · visible: its unit tests; in Chrome a chat of 30 grows past 30 as one asks | minimal | build | todo |
+| L2 | The module of `application/ui`, no screen · visible: its unit tests; in Chrome a chat of 30 grows past 30 as one asks | minimal | build | in progress |
 | L3 | The web plugs it in · visible in Chrome: scroll up a long chat, a failed page and its button, a short first page | minimal | build | todo |
 | L4 | The wait by the Run · visible in Chrome's network tab: one small read every 2 s, then one page | right | build | todo |
 | L5 | A gap filled down to the held page · visible in Chrome: 40 messages from another tab, and one who scrolled up keeps their place | hard | build | todo |
 
-Resume: L1, built and reviewed; its e2e and visible check run on the owner's Mac, in the worktree
-`.claude/worktrees/chat-history-L1`. L2 waits for the PR that moves the ui's module `chat` onto `UiHttpApi`. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`.
+Resume: L2, built and reviewed; its check in Chrome and its push wait. L1 is built, reviewed and merged with `main` (L1.8); its e2e on that merge, its push and
+its PR wait for the owner's word. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`, `review.md`.
 
 ## L1 — `GET /chats/:chatId/messages` by pages
 
@@ -377,6 +377,298 @@ every page by `fetch` and prints `30 30 10 70 true`, the sizes, the distinct ids
   ordered by time every drafted test stayed green (run), so the order of the context has its own read
   now; a `limit` with no order compiled (run), so the kernel's type holds both.
 
+## L2 — a chat's messages held by pages in the module
+
+### Shape
+
+Drawn from a trial of the whole step in a copy of the tree. `make typecheck`, `make lint` and `make
+migration-check` were green, and `make test-unit` passed 861 (840 before). `make docs` and the e2e were not
+run.
+
+`Already there:`
+- The endpoint's page and cursor.
+- `AskMessage` writing the taken question over what was last read (`ask-message.command.ts:43`). It needs no
+  change, so Fit's `MessagePage.add` is dropped.
+- `ChatText.loading` and `ChatText.notFound`, which the older messages reuse.
+- `messagePage` and `apiMessagePage`.
+
+`Decisions:`
+
+1. **`ListMessages` becomes a hand-written `Query.Service` over `ApiClient`, which joins each read to what it
+   holds, by `peek`.**
+   - It bends the owner's decision of 2026-12-31, the module `chat` on `UiHttpApi` with no `ChatRepository`.
+     The second half holds; of the first, `ListMessages` keeps `UiHttpApi.schemas` alone.
+   - It departs from `api-call-derived-from-its-endpoint`, which allows a hand-written query where no one
+     endpoint's answer is its own, but in its nearest case ("two answers joined") asks for a repository and an
+     interface's model. Here the client is called and `success` stays the endpoint's. See Q1.
+   - Cost: `HttpApiClientError.wrap` and the call are written by hand here, as in `AskMessage`.
+2. **`ListOlderMessages` has `staleTime: 'Infinity'`, a departure from the strict clause of
+   `stale-time-counts-every-writer`, for the owner to settle.** An active Run hidden behind a later one (the
+   roadmap's From `stuck-runs`) can end while its question stands in an older page, and nothing tells that
+   page. A delete of the chat is told by the next read of `ListMessages`, and a retry takes only the chat's
+   newest Run.
+   - `'Infinity'`, recommended. Cost: that one question shows its Run as active until the pages are read anew,
+     by a reload.
+   - A finite time, which keeps the rule. Cost: each time the tab is shown again or comes back online past
+     that time, one request per page held, one after the other; and after one that failed `more` reads `End`
+     (Context, run), so the older pages stop loading until a read succeeds.
+3. First of its kind: `ListOlderMessages`.
+4. Data model: `ChatPresentation` gains `nextCursor` in each case. Nothing is stored.
+5. No case of a kind never deferred.
+6. One `Assumed:` line `open`, five `decided`, and one question, below.
+
+**Where the join lives: the forms weighed**
+
+The probe: an api of 70 messages, 30 a page, a reader two older pages up, then two new messages. Every row but
+(c2) and (c3) was run again on the `extend` below. (c3) ran on the first draft; its claim does not rest on
+`extend`.
+
+| Form | On screen after the two came | Verdict |
+|---|---|---|
+| before | `70..1` | |
+| **(a)** hand-written query, joined by `peek` | `72..1`, one read | picked |
+| (b1) `ListMessages` as it stands, older pages kept at their first cursor | `72..43`, then `40..1`: 42 and 41 are gone | loses text |
+| (b2) the same, older pages keyed by the new cursor | `72..13`: 12 to 1 are gone, one more read at each exchange | loses the reader's place |
+| (c1) every page in one infinite query | `72..13`, each held page read again | loses text; no `set` for `AskMessage` |
+| (c2) a `StreamService` that accumulates | not run | has no `set` (`Query.ts:1252`), so `AskMessage` cannot write |
+| (c3) `UiHttpApi.QueryService` with its `layer` overridden, wrapping `super.layer` | compiles, and its fetcher sees both pages; the full join was not written | runner-up: the derived read takes no cursor, so L5 would undo it |
+
+The whole web in a play, a page of 30, one ask, then its reply: the draft draws 30, 31, 32 messages, and
+"Thinking" goes with the reply (run again on this `extend`); the code that stands draws 30, 31, 30.
+
+**Where a read meets what is held**
+
+The held messages go on from the api's own `nextCursor`, and only where that is below the newest held one:
+
+| The newest page | Then | Why |
+|---|---|---|
+| has no cursor | it stands alone | it is the whole chat |
+| ends just above the newest held one (index 0) | it stands alone | that question's reply may have come, or a gap lie under it |
+| ends lower among the held ones | joined | the newest held one was read again, and any gap under it filled |
+| ends above them all | it stands alone | 30 or more were missed: L5 |
+
+- The gap: `AskMessage` puts its question over what was last read, and others may have come unread. In a
+  probe with 79 held over `70..41`, 71 to 78 missed, then 29 more, the draft shows `108..79` with the cursor
+  78, where the first draft's join on the last message gave `108..79 | 70..41` (the Design pass's run).
+- A gap under the second held one takes two asks with no good read between them. While a Run is active the
+  form is closed until a read succeeds; an ask answered with an ended Run has the chat read at once (L2.4).
+
+**What later steps change of it**
+- L4: only when `ListMessages` is read again (`findNextRead`'s `Replying` wait). The query and its join stay.
+- L5: only the arm of `extend` that answers `newest` alone, which then reads on, in the same fetcher, until a
+  page's cursor is held below the newest held one. In a probe on this `extend`, 40 missed messages gave
+  `110..41`, and the gap above gave `108..41`, by two reads each, the held cursor kept.
+
+**Rows** (`C/` is `application/ui/modules/core/chat/`)
+
+| Unit | Change | Neighbour | Lost without it |
+|---|---|---|---|
+| `ListMessages`, `C/queries/list-messages.query.ts` | hand-written, joined to what it held | `C/commands/ask-message.command.ts:22` (form); itself `:9` | a message leaves the screen at each new one |
+| `extend`, unexported in that file | the join | none in `queries/`, searched: `^const .* =>` | the same |
+| `ListOlderMessages`, `C/queries/list-older-messages.query.ts` | new | first of its kind, searched: `InfiniteService`; example `repos/effect/packages/effect/src/ui/UiHttpApi.ts:530` | no older messages |
+| `ChatPresentation`, `ChatPresentationPolicy.build` | `nextCursor` beside `messages` | itself, `chat-presentation.logic.ts:11,27` | L3 would match the result a second time (`screen-state-is-one-union`) |
+| `OlderMessagesPresentation` and its policy, `C/presentation/older-messages-presentation.logic.ts` | new | `chat-presentation.logic.ts:14,25` | each interface decides the states again |
+| `ChatText.olderUnavailable` | new text | `ChatText.unavailable`, `chat-text.ts:18` | a failed page says nothing |
+| `messagePage`, `C/__tests__/testing/chat.test-fixture.ts:43` | takes an optional cursor | `apiMessagePage`, `chat-api.test-fixture.ts:84` | no case of a page with older ones |
+
+`CreateChat`, `ChatNewsPolicy`, `findNextRead` and all of `apps/web` stay as written; `AskMessage` gains one line
+(L2.4). `C/index.ts` stays too: `ListOlderMessages`, `OlderMessagesPresentation` and its policy join it in L3,
+with their first reader.
+
+```ts
+// list-messages.query.ts
+const { error, success } = UiHttpApi.schemas({ api: Api, endpoint: 'listMessages', group: 'chats' })
+type MessagePage = typeof success.Type
+
+/**
+ * `newest` with the held messages from its cursor on. Where that is the newest held one, `newest`
+ * alone: a question's reply may have come since, and what an ask added has a gap under it where
+ * others came unread.
+ */
+const extend = (held: MessagePage, newest: MessagePage): MessagePage =>
+  newest.nextCursor.pipe(
+    Option.flatMap((cursor) => Arr.findFirstIndex(held.items, ({ id }) => id === cursor)),
+    Option.filter((index) => index > 0),
+    Option.match({
+      onNone: () => newest,
+      onSome: (index) => ({
+        items: Arr.appendAll(newest.items, Arr.drop(held.items, index)),
+        nextCursor: held.nextCursor,
+      }),
+    }),
+  )
+
+export class ListMessages extends Query.Service<ListMessages>()(
+  '@app-template/application/ui/modules/core/chat/queries/ListMessages',
+  { args: { chatId: ChatId }, error, staleTime: 0, success },
+) {
+  static readonly layer = ListMessages.toLayer(
+    Effect.gen(function* () {
+      const { chats } = yield* ApiClient
+
+      return ({ chatId }: { readonly chatId: ChatId }) =>
+        chats.listMessages({ params: { chatId }, query: {} }).pipe(
+          HttpApiClientError.wrap,
+          Effect.zipWith(ListMessages.peek({ chatId }), (newest, held) =>
+            Option.match(AsyncResult.value(held), {
+              onNone: () => newest,
+              onSome: (page) => extend(page, newest),
+            }),
+          ),
+        )
+    }),
+  )
+}
+
+// list-older-messages.query.ts
+/**
+ * A chat's messages from `from` back, the newest first, page by page. `from` is the list's fixed start,
+ * never a page's cursor. A page held is not read again: a delete of the chat is told by the next read
+ * of `ListMessages`, while a Run still active behind a later one ends here untold.
+ */
+export class ListOlderMessages extends UiHttpApi.InfiniteService<ListOlderMessages>()(
+  '@app-template/application/ui/modules/core/chat/queries/ListOlderMessages',
+  {
+    api: Api,
+    args: { chatId: ChatId, from: MessageId },
+    client: ApiClient,
+    cursor: MessageId,
+    endpoint: 'listMessages',
+    group: 'chats',
+    items: ({ items }) => items,
+    key: ({ id }) => id,
+    next: ({ nextCursor }) => nextCursor,
+    request: ({ chatId, from }, cursor) => ({
+      params: { chatId },
+      query: { cursor: Option.getOrElse(cursor, () => from) },
+    }),
+    staleTime: 'Infinity',
+  },
+) {}
+
+// chat-presentation.logic.ts: `read`, the fields of each case
+{ messages: Schema.Array(UiMessage), nextCursor: Schema.Option(MessageId) }
+
+// older-messages-presentation.logic.ts: each case holds `messages`, oldest first
+OlderMessagesPresentation = UiSchema.TaggedEnum({
+  Available, Ended, Failed, Invalid, Loading, NotFound, UserUnknown,
+})
+OlderMessagesPresentationPolicy.build: (
+  result: AsyncResult.AsyncResult<
+    { readonly items: ReadonlyArray<UiMessage>; readonly more: Query.More<ListOlderMessagesError> },
+    ListOlderMessagesError
+  >,
+) => OlderMessagesPresentation
+
+// chat-text.ts
+static readonly olderUnavailable = 'Older messages could not be read.'
+```
+
+Library constructs, at `repos/effect/packages/effect/src/ui/`:
+- `Query.Service` and `peek`: `Query.ts:347`.
+- A fetcher may read the cache it runs in: `Query.ts`, doc of `Service`, "`toLayer` takes a fetcher function".
+- `UiHttpApi.schemas`: `UiHttpApi.ts:334`. `UiHttpApi.InfiniteService`: `:555`.
+- `More`: `Query.ts`, doc "Whether a list holds more pages to load".
+
+Notes for the `implementer`:
+- The fetcher is an arrow over one pipe. As `Effect.fnUntraced` inside that `Effect.gen` it fails to compile
+  (TS2345: `Cache` is not assignable to `never`), its argument annotated or not.
+- `onError: (error) => buildFailed(error)` stays a lambda: `callback-is-a-lambda` (form) refuses a function
+  passed by its name.
+- `peek` comes after the call. A write that lands while a read is out makes the cache replace that read
+  (`Query.ts:7031`).
+
+What `OlderMessagesPresentationPolicy.build` tells apart (seen on the cache with a scripted api):
+
+| Result | Case |
+|---|---|
+| nothing asked | `Available` |
+| anything `waiting`, a first page tried again after it failed included | `Loading` |
+| the first page's `Failure`, or `more: Failed` | by the error: `Failed` (`HttpApiClientError`), which alone can be asked for again; `Invalid` (`RequestInvalidError`), `NotFound`, `UserUnknown` |
+| `more` is `Available`, `Loading`, `End` | `Available`, `Loading`, `Ended` |
+
+**Tests**
+- `__tests__/queries/list-messages.query.test.ts`, new, 5 rows. Six wrong forms each turned at least one red:
+  index 0 taken, joined on the last message, no join, the held cursor lost, only a success extended, off by
+  one.
+- `__tests__/queries/list-older-messages.query.test.ts`, new, 1 case: both cursors sent, the items in order,
+  no more.
+- `__tests__/presentation/older-messages-presentation.logic.test.ts`, new, 14 rows; each of the four errors
+  once for a first page and once for a next one.
+- `__tests__/presentation/chat-presentation.logic.test.ts`: one row with a cursor. Its constants and those of
+  `chat-news.logic.test.ts` gain `nextCursor`; what the cases check is unchanged.
+
+`Examples:`
+- *What was on the screen stays.* Given a reply and its question held, when a read answers a newer question
+  and that reply, then all three stand, the newest first, and the first question is kept · `ListMessages`,
+  unit. The same after a read that failed in between.
+- *A held question is never kept unread.* Given a question held as `started`, when a read answers a page whose
+  cursor names it, then that page alone stands, with its cursor · `ListMessages`, unit.
+- *No gap is shown as a chat read whole.* Given a question held over an older message, one unread between
+  them, when a read answers a reply and that question, its cursor the unread one, then that page alone stands
+  · `ListMessages`, unit.
+- *Older messages load from where the newest ones end.* Given the message at the cursor, when one page and
+  then the next are read, then the api is asked from that message, then from the first page's cursor ·
+  `ListOlderMessages`, unit.
+
+**Assumed**
+- `[N:ai] Assumed:` `open` texts: one new text and `ChatText.loading` for the spinner, or a loading text of
+  their own. Pick one. The words of the button and the names of the two lists are the web's, in L3.
+- `[N:ai]` Five `decided`:
+  - `extend` stands unexported beside its one caller, not as a static in `domain/`.
+  - `OlderMessagesPresentation` and `nextCursor` come now, not with L3 (`feature-starts-in-its-module`).
+  - The case where a page can be asked for is `Available`, the library's word, not `Idle`.
+  - A refused request is a case of its own, `Invalid`, which offers no repeat (`try-again-fits-what-failed`),
+    named as `AskDelivery.Invalid` of the web's form is.
+  - The code lands as two commits, after the rule's.
+
+`[Q:ai]` **Q1. May `api-call-derived-from-its-endpoint` take this case?** Recommended: yes, as both passes
+say. In its list, the first item's `two answers joined` becomes `the answers of two endpoints joined`, and
+between the first and the second stands a new one:
+
+> a query that joins what it last held to what the endpoint now answers, in one call or several (the newest
+> lines of an order, joined to those read before): its `success` is the endpoint's and it calls the client;
+
+Not last, as the last item alone is exempt from `UiHttpApi.schemas` and the wrap. Without the change the rule
+reads two ways here, and each later review raises it again.
+
+**Where it meets `chat-list`**
+- `ask-message.command.ts` changes in its body alone and `findNextRead` not at all, so both of its changes fit.
+- Both labs add lines to the shared fixtures, and in L3 to `index.ts`. The second to merge keeps both.
+
+**Visible check**
+- `bun --bun vitest run --project unit application/ui/modules/core/chat`: 71 passed in the trial.
+- In Chrome, on the stage of L1's check with the chat of `seed-chat.sql` open: ask once and wait for the
+  reply. `document.querySelectorAll('main ol[role=list] > li').length` prints 30, then 31, then 32. On L1 it
+  falls back to 30.
+
+**Commits**
+1. On the owner's yes to Q1, the rule's two edits (`:memo: docs`).
+2. **Keep the messages a chat held**: `ListMessages`, `extend`, their test. Read `extend`, then the class,
+   then the test.
+3. **Read a chat's older messages by pages**: `ListOlderMessages`, both presentations, the text, the fixture,
+   the tests.
+
+**For `Later`**
+- The open line on an active Run hidden behind a later one still holds, now for `extend` in
+  `list-messages.query.ts`.
+
+### Notes
+
+- `[N:ai]` The draft was read by the Rules and Design passes before the owner; each finding is in it. The
+  Design pass showed by runs that a join on the newest page's last message can close over a gap; the join on
+  the api's cursor, above the newest held message, replaced it.
+- `[N:ai]` The code came before the owner's answer on `Decisions:` 1 and 2; the answer took both, and Q1's
+  edit of the rule is L2.5.
+- `[N:ai]` Reviewed to L2.3: Intent, Rules and Hunt. Hunt showed by a run that the form can open with no read
+  after an ask: the api answers with an ended Run where the queue refused it, nothing waits for it, and a
+  second ask then lets a later read close over what came unread. L2.4 reads the chat at once there, its case
+  red before; an ask whose Run is active sends no more calls than before.
+- `[N:ai]` `Invalid` bends the Intent's "a page that failed … can be asked for again": a refused request would be
+  refused again, so it says so with no button.
+- `[N:ai]` The cost of a finite `staleTime` in L2.3's message holds only once that time has passed.
+- `[N:ai]` The check in Chrome waits for the push, as it runs on the owner's Mac.
+
 ## Knowledge
 
 - `[D]` 2026-12-31: the full size, L1 to L5, and the branches `feat/chat-history*` are pushed, their PRs
@@ -387,11 +679,15 @@ every page by `fetch` and prints `30 30 10 70 true`, the sizes, the distinct ids
   the values it draws, never a component's Model. On `main` by PR 287, b4a9535e, merged forward here on the
   owner's "update related branches which in work right now, so they know about this patterns" (09:11 UTC).
 - `[D]` 2026-12-31: the ui's module `chat` goes onto `UiHttpApi` of Effect 4.2.3, with no
-  `ChatRepository` (the owner's "yes" to the coordinator's proposal in the project's chat, 09:22 UTC, and "send improvements for other
-  chates working on list-messages and list-chats"). On `main` by PR 288 (8c9f2ac0) and PR 291 (67664513),
+  `ChatRepository` (the owner's "yes" to the coordinator's proposal in the project's chat, 09:22 UTC, and
+  "send improvements for other chates working on list-messages and list-chats"). On `main` by PR 288 (8c9f2ac0) and PR 291 (67664513),
   merged forward here. As PR 291 builds it, `AskMessage` goes on writing the question the api took into
   `ListMessages`, so it shows at once. Fit's rows on `ChatRepository`, `ListMessages`, `ListOlderMessages`
   and `AskMessage` hold no longer as written: L2's Shape redraws them.
+- `[D]` 2026-12-31: L2's plan is taken with both departures (the owner's pick on a card, 11:49 UTC):
+  `ListMessages` is written by hand, and `api-call-derived-from-its-endpoint` gains that case (L2.5);
+  `ListOlderMessages` is never read again, `staleTime: 'Infinity'`, against
+  `stale-time-counts-every-writer`, so an old question shows a Run that ended since as active until a reload.
 - `[N:ai]` 2026-12-31, agreed with the lab `chat-list`: `LoadMore` is made here. Both labs also change
   `AskMessage`'s `invalidates`, the shared chat fixtures, the ui's `chat.repository.ts` and `findNextRead`,
   whose waits move there to `domain/chat/chat-read-policy.ts`; the second to merge keeps both sides.
@@ -402,7 +698,8 @@ every page by `fetch` and prints `30 30 10 70 true`, the sizes, the distinct ids
 - One who scrolled up loses their place when 30 or more messages came while the tab slept — L5 — in
   the Map
 - An active Run hidden behind a later one, its question held past the newest page, keeps the chat
-  `Replying` and its form closed until a reload (reasoned, not run) — `extend` — open
+  `Replying` and its form closed until a reload (the join was run, the closed form was read) — `extend`; until L2
+  it left the newest page with 30 new messages. L4 is to wait by the newest question's Run alone — open
 - An older page that finds the chat gone does not make the chat read again — `OlderMessages` — open
 - A page of a chat with many newer messages of other chats above it may walk `messages_pkey` backward (a
   run on Postgres 16, 40,000 rows), as `chat-pages` left open for `chats` — `message.table.ts` — open

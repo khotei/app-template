@@ -4,7 +4,7 @@ import { AsyncResult } from 'effect/reactivity'
 import { Command, UiHttpApi } from 'effect/ui'
 
 import { Api, askLimitErrors, ChatNotFoundError, RunActiveError } from '@app-template/api/rest'
-import { ChatId } from '@app-template/domain/chat'
+import { ChatId, RunPolicy } from '@app-template/domain/chat'
 
 import { ApiClient } from '#api-client'
 import { MessageString } from '#chat/domain/message/message.util'
@@ -17,7 +17,7 @@ export const AskRefusedError = Schema.Union([...askLimitErrors, ChatNotFoundErro
 export type AskRefusedError = typeof AskRefusedError.Type
 
 /**
- * Asks in a chat and answers its newest page with the question the api took added, which the chat then
+ * Asks in a chat and answers the messages held with the question the api took added, which the chat then
  * shows before it is read again. An ask that failed has the chat read at once, as one whose
  * answer was lost may have been taken.
  */
@@ -43,6 +43,8 @@ export class AskMessage extends Command.Service<AskMessage>()(
         const question = yield* chats
           .askMessage({ params: { chatId }, payload: { text } })
           .pipe(HttpApiClientError.wrap)
+        // No wait follows an ended Run, and messages that came unread may be missing under the question.
+        if (!RunPolicy.isActive(question.run)) yield* ListMessages.invalidate({ chatId })
         const read = yield* ListMessages.peek({ chatId })
         const page = AsyncResult.getOrElse(read, () => ({ items: [], nextCursor: Option.none() }))
 

@@ -5,6 +5,7 @@ import {
   ChatId,
   ChatTitle,
   type Message,
+  type MessageId,
   type RunStatus,
   UserMessage,
 } from '@app-template/domain/chat'
@@ -46,11 +47,11 @@ export const awaitedMessages = [firstMessageAt('started')]
 /** A fixture: the chat's messages once `sureMessage` replied. */
 export const repliedMessages = [firstMessageAt('completed'), sureMessage]
 
-/** A fixture: the only page of a chat of `messages`, which are given oldest first. */
-export const messagePage = (messages: ReadonlyArray<Message>) => ({
-  items: Arr.reverse(messages),
-  nextCursor: Option.none(),
-})
+/** A fixture: a page of `messages`, given oldest first, and by default a chat's only one. */
+export const messagePage = (
+  messages: ReadonlyArray<Message>,
+  nextCursor: Option.Option<MessageId> = Option.none(),
+) => ({ items: Arr.reverse(messages), nextCursor })
 
 /** A fixture: the question of `secondMessage`, as a form asks it. */
 export const secondQuestion = MessageString.make('And in Porto?')
