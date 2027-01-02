@@ -217,11 +217,165 @@ Two sizes: nothing between them is worth a row. Recommended: minimal.
 | L4 | The wait by the Run · visible in Chrome's network tab: one small read every 2 s, then one page | right | build | todo |
 | L5 | A gap filled down to the held page · visible in Chrome: 40 messages from another tab, and one who scrolled up keeps their place | hard | build | todo |
 
-Resume: L1, its Shape being drafted. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`.
+Resume: L1, built and reviewed; its e2e and visible check run on the owner's Mac, in the worktree
+`.claude/worktrees/chat-history-L1`. L2 waits for the PR that moves the ui's module `chat` onto `UiHttpApi`. Reread `.claude/skills/lab/SKILL.md`, `step.md`, `branches.md`.
 
 ## L1 — `GET /chats/:chatId/messages` by pages
 
+### Shape
+
+Drawn from a trial of the whole step in a copy of the tree: `make typecheck`, `bun lint`,
+`make migration-check` and `make test-unit` (846 passed) were green; the e2e cases were type-checked, not
+run.
+
+`Already there:` the page's form `{ items, nextCursor }` with an inclusive cursor, `EntityOrder.latestById`,
+and `MessagesWhere.id` as a range (`message.repository.ts:22`).
+
+`Decisions:`
+
+1. No rule is departed from; no row is first of its kind.
+2. Data-model row: the key of `messages` turns to `(chat_id, id)`. `init` is regenerated, so each local
+   stage needs `make reset` once, which deletes its data.
+3. The endpoint's body turns from an array into an object. No deployed environment is known to hold it. A
+   page left open across a deploy fails to decode until a reload.
+4. `Assumed:` lines: four, below.
+
+| Unit | Change | Neighbour |
+|---|---|---|
+| `kernel/data/chat/message.table.ts:40,42` | `unique('messages_chat_id_id_unique')` in place of the index and `messages_id_chat_id_unique` | `chat.table.ts:36` |
+| `kernel/data/migrations/<time>_init/` | regenerated: the folder deleted, then `make migration NAME=init` | `ai-docs/knowledge/database.md` › Migrations |
+| `EntityOrder.earliestById` | new static | `latestById`, `data-entity-order.ts:7` |
+| `ChatContextReader.read` | orders by `earliestById` | its own `:35` |
+| `SelectOptionsOf` | takes the optional `limit` three repositories add by hand; `messages.select` stays as written, its inner `read` takes the partial one, `ChatsSelectOptions` becomes the partial one | its own `relations.ts:31` |
+| `messagesPageSize`, `cutPage` | unexported, at the top of `user-chat-controller.ts` | `chatsPageSize`, `:30` |
+| `UserChatController.listMessages` | a page, with a required cursor | `listChats`, `:119` |
+| `ApiMessagePage`; endpoint `listMessages` | the page; `query` | `chat-api.model.ts:30`; `chat.http.ts:50` |
+| `ChatHandler.listMessages` | hands on `query.cursor` | `list`, `chat.handler.ts:60` |
+| ui `ChatRepository.listMessages` | the page's items, turned round | its own `:73` |
+
+```ts
+// message.table.ts; the foreign keys of `runs` stay as written
+unique('messages_chat_id_id_unique').on(table.chatId, table.id)
+
+// data-entity-order.ts
+static readonly earliestById = { id: 'asc' } as const
+
+// relations.ts; a limit with no order does not compile where a repository's read is given options
+export type SelectOptionsOf<Name extends keyof typeof relations> = Types.Simplify<{
+  readonly limit?: number
+  readonly orderBy: DBQueryConfigRelationsOrderBy<(typeof relations)[Name], typeof relations>
+}>
+// chat.repository.ts
+export type ChatsSelectOptions = Partial<SelectOptionsOf<'chats'>>
+
+// user-chat-controller.ts
+const messagesPageSize = 30
+/** The page of `size` that `found`, read one past it, holds, and the id the next page starts at. */
+const cutPage = <A extends { readonly id: string }>(found: ReadonlyArray<A>, size: number) => {
+  const [items, rest] = Arr.splitAt(found, size)
+  return { items, nextCursor: Option.map(Arr.head(rest), ({ id }): A['id'] => id) }
+}
+readonly listMessages: (
+  where: UserChatWhere,
+  cursor: Message['id'] | undefined,
+) => Effect.Effect<
+  {
+    readonly items: ReadonlyArray<Message>
+    readonly nextCursor: Option.Option<Message['id']>
+  },
+  ChatNotFoundError
+>
+
+// chat-api.model.ts
+export const ApiMessagePage = Schema.Struct({
+  items: Schema.Array(ApiMessage),
+  nextCursor: Schema.OptionFromNullOr(MessageId),
+}).annotate({ identifier: 'ApiMessagePage' })
+
+// chat.http.ts, `listMessages`
+query: { cursor: Schema.optionalKey(MessageId) },
+success: ApiMessagePage,
+
+// the ui's chat.repository.ts: the method's type, `ListMessages` and `AskMessage` stay until L2
+listMessages: Effect.fn('ChatRepository.listMessages')(
+  ({ chatId }) => chats.listMessages({ params: { chatId }, query: {} }),
+  Effect.flatMap(({ items }) => ApiCodec.decodeMany(UiMessage)(Arr.reverse(items))),
+),
+```
+
+The chat is still read before its messages. The read is `{ limit: messagesPageSize + 1, orderBy:
+EntityOrder.latestById }`, the cursor `id: { to: cursor }`. One fixture is added to
+`chat-api.test-fixture.ts`: `apiMessagePage(items, nextCursor = null)`, whose cursor L2 needs.
+
+| Cursor | Answer | Test |
+|---|---|---|
+| Of another chat | from its place on, this chat's own messages alone | `message.repository.e2e.ts`, new |
+| Of a deleted message | none exists alone: a message goes only with its chat, then 404 `ChatNotFoundError` | `chat.handler.test.ts:639`, as it stands |
+| Of no shape | 400 `RequestInvalidError` naming `cursor`, no service asked | `chat.handler.test.ts:518`, over both paths |
+
+**Tests and docs**
+
+- `message.repository.e2e.ts:177`, the pinned case, becomes "reads the chat's messages by id, whatever
+  their times": the first asked carries the later time; `latestById` answers the newer id first and
+  `earliestById` the older, which alone holds the order of the model's context. Its claim, creation order
+  over id order, is dropped on purpose. The file's other reads (`:169,239,261`) take
+  `earliestById`.
+- The same file, new: "reads at most the limit back from an id, its message included, from another chat's
+  id the chat's own messages alone", whole rows compared; neighbour `chat.repository.e2e.ts:197-216`.
+- `user-chat-controller.test.ts:195`: with and without a cursor, `limit: 31`; new, 30 and 31 found.
+- `chat-context-reader.test.ts:58,69`: `earliestById`, the case's name too. `chat.handler.test.ts:396`: with
+  and without a cursor, the whole body compared as `GET /chats` does.
+- `chat.e2e.ts:75,146,194`: `query: {}`, `.items`, newest first. `chat.repository.test.ts:66` of the ui and
+  `root.component.test.ts:65,66,554`: `apiMessagePage(…)`.
+- `ai-docs/regression.md` S3 (`:109`) and S6 (`:112`): messages under `items`, newest first.
+
+`Examples:`
+
+- *A page is cut by the id.* Given 31 messages, when the first page is asked, then it holds the newest 30
+  and `nextCursor` is the oldest's id; given 30, `nextCursor` is none · `UserChatController.listMessages`,
+  unit. Given a message asked first but stamped later, then the id decides · `MessageRepository.select`,
+  e2e.
+- *A cursor reaches only its own chat.* Given a cursor that names another chat's message, then only this
+  chat's messages from that place on come · `MessageRepository.select`, e2e. Given `?cursor=abc`, then 400 ·
+  the handler over HTTP, unit.
+- *The web shows the newest page, oldest first.* Given a page of a reply and its question, then the
+  question stands first · the ui's `ChatRepository.listMessages`, unit.
+
+**Assumed**
+
+- `[N:ai] Assumed:` how the page is cut in two methods: `splitAt` written in each, or one unexported
+  `cutPage` in the file (touches `listChats`' last two lines). Pick `cutPage`.
+- `[N:ai] Assumed:` where the order is turned round until L2: in `ListMessages`, or in the ui's
+  `ChatRepository`. Pick the repository: `ListMessages` and its doc then change once, in L2.
+- `[N:ai] Assumed:` how the contract's two pages are declared: one builder over an item and an id, or two
+  structs. Pick two, each naming itself.
+- `[N:ai] Assumed:` the commits: one, or two. Pick two: **Read a chat's messages by id** (the table, the
+  regenerated `init`, `earliestById`, the context's read, `listMessages` still whole by `earliestById`, the
+  tests and docs of the order); **Answer a chat's messages by pages** (the rest).
+
+**Visible check.** On a stage this lab creates itself, in a worktree of its own, so no reset is needed (a
+stage that applied the old `init` is reset on the owner's word alone); after `make app-start`, the web opened once so the api knows the
+browser's user: `seed-chat.sql` of this folder makes that user a chat of 70; its page's console then reads
+every page by `fetch` and prints `30 30 10 70 true`, the sizes, the distinct ids, and whether they fall strictly.
+
 ### Notes
+
+- `[N:ai]` Reviewed to L1.5: Intent, Rules and Hunt, no bug found. Hunt ran, in a copy, the repositories'
+  e2e cases and `e2e/system/api/chat.e2e.ts` on Postgres 18.4 with a stub of SQS: green, but for the S3
+  cases, which had no S3. Chats of 1 to 70 messages walked by `nextCursor` gave each message once. L1.6
+  settles the rest.
+- `[N:ai]` The bound of 3.6 MB for 30 messages holds for questions; a reply is held by the model's
+  `max_tokens`, not by a length, so it is an estimate for a page with replies.
+
+- `[N:ai]` L1.8 merges `main` forward, and with it `ChatRepository` is gone: the Shape's last row and its
+  tests hold no longer. `ListMessages` asks with an empty `query` and holds the api's page, `AskMessage` puts
+  the question on top of that page, and `ChatPresentationPolicy.build` turns the items round. Each has its
+  case in the module's tests.
+- `[N:ai]` The code of L1 starts on the coordinator's word (2026-12-31, 09:18 UTC), before the owner's own
+  answer on this Shape: a choice easy to change, on a branch. `make reset` stays the owner's.
+- `[N:ai]` The Shape was read by the Rules and Design passes; each finding is in it. With `earliestById`
+  ordered by time every drafted test stayed green (run), so the order of the context has its own read
+  now; a `limit` with no order compiled (run), so the kernel's type holds both.
 
 ## Knowledge
 
@@ -229,8 +383,15 @@ Resume: L1, its Shape being drafted. Reread `.claude/skills/lab/SKILL.md`, `step
   drafts (the owner's pick on a card, 09:06 UTC). So the wait reads the Run from L4 on.
 - `[D]` 2026-12-31, in another thread, as that thread tells it: a web's module and feature hold
   `elements/`, which only draw, and `components/`, which read, send and keep state. So `OlderMessages`
-  stands in `features/chat/components/older-messages/`, and `MessageList` comes from `#chat`. That PR goes
-  to `main`; L3 starts after it is merged forward.
+  stands in `features/chat/components/older-messages/`, and `MessageList` comes from `#chat`; a view takes
+  the values it draws, never a component's Model. On `main` by PR 287, b4a9535e, merged forward here on the
+  owner's "update related branches which in work right now, so they know about this patterns" (09:11 UTC).
+- `[D]` 2026-12-31: the ui's module `chat` goes onto `UiHttpApi` of Effect 4.2.3, with no
+  `ChatRepository` (the owner's "yes" to the coordinator's proposal in the project's chat, 09:22 UTC, and "send improvements for other
+  chates working on list-messages and list-chats"). On `main` by PR 288 (8c9f2ac0) and PR 291 (67664513),
+  merged forward here. As PR 291 builds it, `AskMessage` goes on writing the question the api took into
+  `ListMessages`, so it shows at once. Fit's rows on `ChatRepository`, `ListMessages`, `ListOlderMessages`
+  and `AskMessage` hold no longer as written: L2's Shape redraws them.
 - `[N:ai]` 2026-12-31, agreed with the lab `chat-list`: `LoadMore` is made here. Both labs also change
   `AskMessage`'s `invalidates`, the shared chat fixtures, the ui's `chat.repository.ts` and `findNextRead`,
   whose waits move there to `domain/chat/chat-read-policy.ts`; the second to merge keeps both sides.
@@ -243,4 +404,6 @@ Resume: L1, its Shape being drafted. Reread `.claude/skills/lab/SKILL.md`, `step
 - An active Run hidden behind a later one, its question held past the newest page, keeps the chat
   `Replying` and its form closed until a reload (reasoned, not run) — `extend` — open
 - An older page that finds the chat gone does not make the chat read again — `OlderMessages` — open
+- A page of a chat with many newer messages of other chats above it may walk `messages_pkey` backward (a
+  run on Postgres 16, 40,000 rows), as `chat-pages` left open for `chats` — `message.table.ts` — open
 - `listChats` takes its cursor as optional, `listMessages` as required — `user-chat-controller.ts` — open

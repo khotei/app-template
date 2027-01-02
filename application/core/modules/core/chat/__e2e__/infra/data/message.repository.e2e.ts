@@ -6,10 +6,8 @@ import {
   type FailedRun,
   Message,
   MessageFactory,
-  MessageId,
   MessageNotFoundError,
   RunFactory,
-  RunId,
   UserMessage,
 } from '@app-template/domain/chat'
 import { UserId } from '@app-template/domain/user'
@@ -166,7 +164,7 @@ describe('MessageRepository', () => {
         assert.deepStrictEqual(inserted, [asked, reply])
         assertSchemaEquals(
           Schema.Array(Message),
-          yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+          yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliestById }),
           [new UserMessage({ ...asked, run: completed }), reply],
         )
       }).pipe(Effect.provide(RepositoriesTest)),
@@ -174,50 +172,61 @@ describe('MessageRepository', () => {
   })
 
   describe('select', () => {
-    it.effect("reads the chat's messages in creation order, not id order", () =>
+    it.effect("reads the chat's messages by id, whatever their times", () =>
       Effect.gen(function* () {
-        const db = yield* DatabaseClient
         const messages = yield* MessageRepository
         yield* seed
-        const later = DateTime.toDateUtc(secondLater)
-        const question = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000052')
-        const followUp = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000051')
-        /*
-         * Seeded by row, the later first: `generateFields` makes ids in creation order, which would
-         * hide the order read, as would rows stored in it.
-         */
-        yield* db.insert(messageTable).values([
-          { author: 'user', chatId, createdAt: later, id: followUp, text: 'And?', userId },
-          { author: 'user', chatId, createdAt: parentCreatedAt, id: question, text: 'Hi', userId },
-        ])
-        yield* db.insert(runTable).values(
-          Arr.map(
-            [
-              { id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000070'), userMessageId: question },
-              { id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000071'), userMessageId: followUp },
-            ],
-            (run) => ({
-              ...run,
-              assistantMessageId: null,
-              chatId,
-              createdAt: parentCreatedAt,
-              failure: { cause: '529 overloaded' },
-              status: 'failed' as const,
-              updatedAt: parentCreatedAt,
-              usage: null,
-              userId,
-            }),
-          ),
+        const older = yield* askFailed(chatId, 'Hi', secondLater)
+        const newer = yield* askFailed(chatId, 'And?')
+
+        const newestFirst = yield* messages.select(
+          { chatId, userId },
+          { orderBy: EntityOrder.latestById },
+        )
+        const oldestFirst = yield* messages.select(
+          { chatId, userId },
+          { orderBy: EntityOrder.earliestById },
         )
 
-        assert.deepStrictEqual(
-          Arr.map(
-            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
-            ({ id }) => id,
-          ),
-          [question, followUp],
-        )
+        assertSchemaEquals(Schema.Array(Message), newestFirst, [
+          new UserMessage(newer),
+          new UserMessage(older),
+        ])
+        assertSchemaEquals(Schema.Array(Message), oldestFirst, [
+          new UserMessage(older),
+          new UserMessage(newer),
+        ])
       }).pipe(Effect.provide(RepositoriesTest)),
+    )
+
+    it.effect(
+      "reads at most the limit back from an id, its message included, from another chat's id the chat's own messages alone",
+      () =>
+        Effect.gen(function* () {
+          const messages = yield* MessageRepository
+          yield* seed
+          const oldest = yield* askFailed(chatId, 'One')
+          const older = yield* askFailed(chatId, 'Two')
+          const foreign = yield* askFailed(otherChatId, 'Elsewhere')
+          const newer = yield* askFailed(chatId, 'Three')
+          yield* askFailed(chatId, 'Four')
+          const page = { limit: 2, orderBy: EntityOrder.latestById }
+
+          const fromOwn = yield* messages.select({ chatId, id: { to: newer.id }, userId }, page)
+          const fromForeign = yield* messages.select(
+            { chatId, id: { to: foreign.id }, userId },
+            page,
+          )
+
+          assertSchemaEquals(Schema.Array(Message), fromOwn, [
+            new UserMessage(newer),
+            new UserMessage(older),
+          ])
+          assertSchemaEquals(Schema.Array(Message), fromForeign, [
+            new UserMessage(older),
+            new UserMessage(oldest),
+          ])
+        }).pipe(Effect.provide(RepositoriesTest)),
     )
 
     it.effect("bounded by two ids reads the chat's messages from the first to the second", () =>
@@ -236,7 +245,7 @@ describe('MessageRepository', () => {
             id: { from: Arr.getUnsafe(asked, 1).id, to: Arr.getUnsafe(asked, 2).id },
             userId,
           },
-          { orderBy: EntityOrder.earliest },
+          { orderBy: EntityOrder.earliestById },
         )
 
         assertSchemaEquals(
@@ -258,7 +267,7 @@ describe('MessageRepository', () => {
 
           assertSchemaEquals(
             Schema.Array(Message),
-            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliestById }),
             [new UserMessage({ ...question, run: reply.run }), reply],
           )
         }).pipe(Effect.provide(RepositoriesTest)),

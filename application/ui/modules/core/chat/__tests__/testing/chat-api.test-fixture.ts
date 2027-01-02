@@ -100,6 +100,12 @@ export const apiSecondMessage = {
   text: secondMessage.text,
 }
 
+/** A fixture: a page of a chat's messages as the api answers it, the newest first. */
+export const apiMessagePage = (items: ReadonlyArray<object>, nextCursor: string | null = null) => ({
+  items,
+  nextCursor,
+})
+
 /** A fixture: a call refused as the api knows no such chat of the user. */
 export const chatNotFoundError = new ChatNotFoundError({ id: chatId })
 

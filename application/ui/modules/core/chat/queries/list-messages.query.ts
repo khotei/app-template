@@ -5,7 +5,7 @@ import { ChatId } from '@app-template/domain/chat'
 
 import { ApiClient } from '#api-client'
 
-/** A chat's messages, oldest first. */
+/** The newest page of a chat's messages, the newest first. */
 export class ListMessages extends UiHttpApi.QueryService<ListMessages>()(
   '@app-template/application/ui/modules/core/chat/queries/ListMessages',
   {
@@ -14,7 +14,7 @@ export class ListMessages extends UiHttpApi.QueryService<ListMessages>()(
     client: ApiClient,
     endpoint: 'listMessages',
     group: 'chats',
-    request: ({ chatId }) => ({ params: { chatId } }),
+    request: ({ chatId }) => ({ params: { chatId }, query: {} }),
     staleTime: 0,
   },
 ) {}

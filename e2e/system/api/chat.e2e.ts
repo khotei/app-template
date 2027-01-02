@@ -72,18 +72,18 @@ describe('the journey over both app layers', { concurrent: false }, () => {
               Effect.repeat({ schedule: pollSchedule, until: (run) => isFinished(run) }),
               Effect.timeout(pollTimeout),
             )
-          const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
+          const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id }, query: {} })
           assert.strictEqual(chat.userId, user.userId)
           assert.strictEqual(finished.status, 'completed')
           assert.deepStrictEqual(titled.title, Option.some<string>(scriptedAnswers.title))
           assert.deepStrictEqual(titled.run, Option.some(finished))
           assert.deepStrictEqual(
-            Arr.map(reloaded, ({ author, run, text }) => ({ author, runId: run.id, text })),
+            Arr.map(reloaded.items, ({ author, run, text }) => ({ author, runId: run.id, text })),
             [
-              { author: 'user', runId: first.id, text: 'Hello' },
-              { author: 'assistant', runId: first.id, text: scriptedAnswers.reply },
-              { author: 'user', runId: asked.run.id, text: 'And again?' },
               { author: 'assistant', runId: asked.run.id, text: scriptedAnswers.reply },
+              { author: 'user', runId: asked.run.id, text: 'And again?' },
+              { author: 'assistant', runId: first.id, text: scriptedAnswers.reply },
+              { author: 'user', runId: first.id, text: 'Hello' },
             ],
           )
         }),
@@ -143,14 +143,14 @@ describe('a fault or a limit one process meets, through the api', () => {
             Effect.repeat({ schedule: pollSchedule, until: (run) => isFinished(run) }),
             Effect.timeout(pollTimeout),
           )
-        const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
+        const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id }, query: {} })
         assert.strictEqual(failed.status, 'failed')
         assert.strictEqual(finished.status, 'completed')
         assert.deepStrictEqual(
-          Arr.map(reloaded, ({ author, run }) => ({ author, runId: run.id })),
+          Arr.map(reloaded.items, ({ author, run }) => ({ author, runId: run.id })),
           [
-            { author: 'user', runId: retried.id },
             { author: 'assistant', runId: retried.id },
+            { author: 'user', runId: retried.id },
           ],
         )
       }).pipe(Effect.provide(layerStandTest({ respondToReply })))
@@ -191,7 +191,7 @@ describe('a fault or a limit one process meets, through the api', () => {
           .askMessage({ params: { chatId: chat.id }, payload: { text: 'And again?' } })
           .pipe(Effect.flip)
 
-        const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
+        const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id }, query: {} })
         assert.instanceOf(refused, LlmUsageLimitReachedError)
         assertSchemaEquals(
           LlmUsageLimitReachedError,
@@ -199,8 +199,8 @@ describe('a fault or a limit one process meets, through the api', () => {
           new LlmUsageLimitReachedError({ renewsAt: refused.renewsAt }),
         )
         assert.deepStrictEqual(
-          Arr.map(reloaded, ({ text }) => text),
-          ['Hello', scriptedAnswers.reply],
+          Arr.map(reloaded.items, ({ text }) => text),
+          [scriptedAnswers.reply, 'Hello'],
         )
       }).pipe(Effect.provide(layerStandTest({ userLlmUsageLimit: replySpendLimit }))),
     caseTimeout,

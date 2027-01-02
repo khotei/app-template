@@ -6,7 +6,7 @@ import { chatId, firstMessage } from '@app-template/domain/chat/testing'
 import { IdentityUnknownError } from '@app-template/ui/api-client'
 import { invalidError, unreachedError } from '@app-template/ui/api-client/testing'
 import { AskMessage, CreateChat } from '@app-template/ui/chat'
-import { firstChat, firstQuestion, runLimitError } from '@app-template/ui/chat/testing'
+import { firstChat, firstQuestion, messagePage, runLimitError } from '@app-template/ui/chat/testing'
 
 import {
   AskDelivery,
@@ -50,7 +50,7 @@ describe('AskFormLogic', () => {
           .send(type(text))
           .send(request)
           .expectExact(AskMessage.make({ chatId, text }))
-          .resolve(AskMessage, [firstMessage])
+          .resolve(AskMessage, messagePage([firstMessage]))
       }),
     )
 
@@ -58,7 +58,10 @@ describe('AskFormLogic', () => {
       Effect.gen(function* () {
         const story = yield* Story.make(AskFormLogic, inChat)
 
-        story.send(type(text)).send(request).resolve(AskMessage, [firstMessage])
+        story
+          .send(type(text))
+          .send(request)
+          .resolve(AskMessage, messagePage([firstMessage]))
 
         assert.deepStrictEqual(story.model, { delivery: AskDelivery.Idle(), draft: '' })
       }),
@@ -75,7 +78,7 @@ describe('AskFormLogic', () => {
           .send(type(longer))
           .send(request)
           .expectExact(AskMessage.make({ chatId, text }))
-          .resolve(AskMessage, [firstMessage])
+          .resolve(AskMessage, messagePage([firstMessage]))
       }),
     )
 
@@ -88,7 +91,7 @@ describe('AskFormLogic', () => {
           .send(request)
           .keepPending(AskMessage)
           .send(type(longer))
-          .resolve(AskMessage, [firstMessage])
+          .resolve(AskMessage, messagePage([firstMessage]))
 
         assert.deepStrictEqual(story.model, { delivery: AskDelivery.Idle(), draft: longer })
       }),

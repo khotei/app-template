@@ -36,6 +36,7 @@ import {
   answerPageAt,
   apiChat,
   apiFirstMessageAt,
+  apiMessagePage,
   apiSecondMessage,
   apiSureMessage,
   apiTitledChatAt,
@@ -72,8 +73,8 @@ const answerUnknown = answerJson(
   Schema.encodeSync(IdentityUnknownError)(new IdentityUnknownError()),
   401,
 )
-const answerStarted = answerJson([apiFirstMessageAt('started')])
-const answerReplied = answerJson([apiFirstMessageAt('completed'), apiSureMessage])
+const answerStarted = answerJson(apiMessagePage([apiFirstMessageAt('started')]))
+const answerReplied = answerJson(apiMessagePage([apiSureMessage, apiFirstMessageAt('completed')]))
 const answerNoChats = answerJson({ items: [], nextCursor: null })
 
 /** The answers of an api that knows the user, the chat's messages read as `messages`. */
@@ -746,7 +747,9 @@ describe('Root', () => {
       const { calls, fetch } = scriptPage({
         ...knownUser(
           answerReplied,
-          answerJson([apiFirstMessageAt('completed'), apiSureMessage, apiSecondMessage]),
+          answerJson(
+            apiMessagePage([apiSecondMessage, apiSureMessage, apiFirstMessageAt('completed')]),
+          ),
         ),
         [ask]: [answerDown],
       })

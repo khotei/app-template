@@ -1,6 +1,13 @@
-import { DateTime, Option } from 'effect'
+import { Array as Arr, DateTime, Option } from 'effect'
 
-import { Chat, ChatId, ChatTitle, type RunStatus, UserMessage } from '@app-template/domain/chat'
+import {
+  Chat,
+  ChatId,
+  ChatTitle,
+  type Message,
+  type RunStatus,
+  UserMessage,
+} from '@app-template/domain/chat'
 import {
   cancelledRun,
   completedRun,
@@ -38,6 +45,12 @@ export const awaitedMessages = [firstMessageAt('started')]
 
 /** A fixture: the chat's messages once `sureMessage` replied. */
 export const repliedMessages = [firstMessageAt('completed'), sureMessage]
+
+/** A fixture: the only page of a chat of `messages`, which are given oldest first. */
+export const messagePage = (messages: ReadonlyArray<Message>) => ({
+  items: Arr.reverse(messages),
+  nextCursor: Option.none(),
+})
 
 /** A fixture: the question of `secondMessage`, as a form asks it. */
 export const secondQuestion = MessageString.make('And in Porto?')

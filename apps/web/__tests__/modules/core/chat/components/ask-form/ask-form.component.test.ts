@@ -12,6 +12,7 @@ import { AskMessage, CreateChat } from '@app-template/ui/chat'
 import {
   chatNotFoundError,
   firstQuestion,
+  messagePage,
   runActiveError,
   runLimitError,
   usageBudgetError,
@@ -47,7 +48,7 @@ describe('AskForm', () => {
         .keydown(field, 'Enter')
         .expectDefaultPrevented()
         .expectExact(AskMessage.make({ chatId, text }))
-        .resolve(AskMessage, [firstMessage])
+        .resolve(AskMessage, messagePage([firstMessage]))
     }),
   )
 
@@ -195,7 +196,7 @@ describe('AskForm', () => {
         .type(field, 'a'.repeat(20_001))
         .expect(notice)
         .toHaveText('Shorten the message to send it.')
-        .resolve(AskMessage, [firstMessage])
+        .resolve(AskMessage, messagePage([firstMessage]))
     }),
   )
 })

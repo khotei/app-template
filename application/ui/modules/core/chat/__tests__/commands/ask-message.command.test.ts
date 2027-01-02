@@ -11,6 +11,7 @@ import { ListMessages } from '#chat/queries/list-messages.query'
 import {
   answerPageAt,
   apiFirstMessageAt,
+  apiMessagePage,
   apiSecondMessage,
   apiSureMessage,
   apiTitledChatAt,
@@ -24,7 +25,7 @@ import {
   layerChatsScreenTest,
 } from '#testing/chat/chats-screen.test-util'
 
-const apiRepliedMessages = [apiFirstMessageAt('completed'), apiSureMessage]
+const apiRepliedMessages = [apiSureMessage, apiFirstMessageAt('completed')]
 const answerAsked = answerJson(apiSecondMessage, 202)
 const answerPage = answerPageAt('completed')
 
@@ -48,14 +49,14 @@ describe('AskMessage', () => {
   })
 
   it.effect.each([
-    { messages: apiRepliedMessages, name: 'after the messages last read' },
+    { messages: apiRepliedMessages, name: 'over the messages last read' },
     {
-      messages: [...apiRepliedMessages, apiSecondMessage],
+      messages: [apiSecondMessage, ...apiRepliedMessages],
       name: 'once, where a read already holds it',
     },
   ])('answers the question the api took $name', ({ messages }) => {
     const { layer } = scriptApi({
-      [`GET ${messagesPath}`]: [answerJson(messages)],
+      [`GET ${messagesPath}`]: [answerJson(apiMessagePage(messages))],
       [`POST ${messagesPath}`]: [answerAsked],
     })
     return Effect.gen(function* () {
@@ -65,8 +66,8 @@ describe('AskMessage', () => {
       const asked = yield* ask({ chatId, text: secondQuestion })
 
       assert.deepStrictEqual(
-        Arr.map(asked, ({ id }) => id),
-        [firstMessage.id, sureMessage.id, secondMessage.id],
+        Arr.map(asked.items, ({ id }) => id),
+        [secondMessage.id, sureMessage.id, firstMessage.id],
       )
     }).pipe(Effect.provide(layerAskMessageTest(layer)))
   })

@@ -61,9 +61,12 @@ export const ChatHandler = HttpApiBuilder.group(
         const identity = yield* Identity
         return yield* userChats.listChats({ userId: identity.userId }, query.cursor)
       }),
-      listMessages: Effect.fn('ChatHandler.listMessages')(function* ({ params }) {
+      listMessages: Effect.fn('ChatHandler.listMessages')(function* ({ params, query }) {
         const identity = yield* Identity
-        return yield* userChats.listMessages({ id: params.chatId, userId: identity.userId })
+        return yield* userChats.listMessages(
+          { id: params.chatId, userId: identity.userId },
+          query.cursor,
+        )
       }),
       rename: Effect.fn('ChatHandler.rename')(function* ({ params, payload }) {
         const identity = yield* Identity

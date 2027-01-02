@@ -8,7 +8,7 @@ import { changeWait, failedReadWait } from '#chat/domain/chat/chat-read-policy'
 import { UiMessage } from '#chat/domain/message/message.model'
 import type { ListMessages } from '#chat/queries/list-messages.query'
 
-/** Empty only while no read has succeeded: a chat is made with its first message. */
+/** Oldest first; empty only while no read has succeeded: a chat is made with its first message. */
 const read = { messages: Schema.Array(UiMessage) }
 
 /** What an open chat shows, whatever interface shows it. */
@@ -26,9 +26,12 @@ export type ChatPresentation = typeof ChatPresentation.Type
 export class ChatPresentationPolicy {
   /** What the chat's last read shows; a failed one keeps the messages read before it. */
   static readonly build = (
-    result: AsyncResult.AsyncResult<ReadonlyArray<UiMessage>, typeof ListMessages.error.Type>,
+    result: AsyncResult.AsyncResult<
+      { readonly items: ReadonlyArray<UiMessage> },
+      typeof ListMessages.error.Type
+    >,
   ): ChatPresentation => {
-    const messages = AsyncResult.getOrElse(result, () => [])
+    const messages = Arr.reverse(AsyncResult.getOrElse(result, () => ({ items: [] })).items)
 
     return AsyncResult.matchWithError(result, {
       onDefect: () => ChatPresentation.Unavailable({ messages }),

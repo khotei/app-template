@@ -11,6 +11,7 @@ import {
   chatNotFoundError,
   firstMessageAt,
   firstQuestion,
+  messagePage,
   repliedMessages,
 } from '@app-template/ui/chat/testing'
 import { CopyIconButton } from '@app-template/ui/web-kit'
@@ -53,7 +54,7 @@ describe('Chat', () => {
       const scene = yield* openChat
 
       scene
-        .loaded('messages', awaitedMessages)
+        .loaded('messages', messagePage(awaitedMessages))
         .expect(loading)
         .toBeAbsent()
         .expect(alert)
@@ -74,8 +75,8 @@ describe('Chat', () => {
       const scene = yield* openChat
 
       scene
-        .loaded('messages', awaitedMessages)
-        .loaded('messages', repliedMessages)
+        .loaded('messages', messagePage(awaitedMessages))
+        .loaded('messages', messagePage(repliedMessages))
         .expect(news)
         .toHaveText('Reply received')
         .expect(article)
@@ -92,7 +93,7 @@ describe('Chat', () => {
       const scene = yield* openChat
 
       scene
-        .loaded('messages', markdownMessages)
+        .loaded('messages', messagePage(markdownMessages))
         .expect(article)
         .toHaveText('Lisbon::Note<b>Porto</b>')
     }),
@@ -102,7 +103,10 @@ describe('Chat', () => {
     Effect.gen(function* () {
       const scene = yield* openChat
 
-      scene.loaded('messages', markdownMessages).expect(Locator.text(markdownText)).toHaveCount(1)
+      scene
+        .loaded('messages', messagePage(markdownMessages))
+        .expect(Locator.text(markdownText))
+        .toHaveCount(1)
     }),
   )
 
@@ -110,7 +114,7 @@ describe('Chat', () => {
     Effect.gen(function* () {
       const scene = yield* openChat
 
-      scene.loaded('messages', markdownMessages)
+      scene.loaded('messages', messagePage(markdownMessages))
 
       assert.deepStrictEqual(
         Arr.map(Scene.children(scene.view, CopyIconButton), ({ key, props }) => ({ key, props })),
@@ -124,8 +128,8 @@ describe('Chat', () => {
       const scene = yield* openChat
 
       scene
-        .loaded('messages', awaitedMessages)
-        .loaded('messages', [firstMessageAt('failed')])
+        .loaded('messages', messagePage(awaitedMessages))
+        .loaded('messages', messagePage([firstMessageAt('failed')]))
         .expect(news)
         .toHaveText('Reply failed')
         .expect(message)
@@ -138,8 +142,8 @@ describe('Chat', () => {
       const scene = yield* openChat
 
       scene
-        .loaded('messages', awaitedMessages)
-        .loaded('messages', [firstMessageAt('cancelled')])
+        .loaded('messages', messagePage(awaitedMessages))
+        .loaded('messages', messagePage([firstMessageAt('cancelled')]))
         .expect(news)
         .toHaveText('')
         .expect(message)
@@ -172,7 +176,7 @@ describe('Chat', () => {
       const scene = yield* openChat
 
       scene
-        .loaded('messages', repliedMessages)
+        .loaded('messages', messagePage(repliedMessages))
         .loadFailed('messages', error)
         .expect(message)
         .toHaveCount(2)
@@ -207,7 +211,7 @@ describe('Chat', () => {
       const scene = yield* openChat
 
       scene
-        .loaded('messages', repliedMessages)
+        .loaded('messages', messagePage(repliedMessages))
         .loadFailed('messages', new IdentityUnknownError())
         .expect(message)
         .toHaveCount(2)
@@ -225,7 +229,7 @@ describe('Chat', () => {
       const scene = yield* openChat
 
       scene
-        .loaded('messages', repliedMessages)
+        .loaded('messages', messagePage(repliedMessages))
         .childFailure(AskForm, Cause.die('a bug'))
         .expect(alert)
         .toHaveText('No message can be sent now. Reload the page.')

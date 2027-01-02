@@ -24,6 +24,7 @@ import {
   ApiChatPage,
   ApiChatTitle,
   ApiMessage,
+  ApiMessagePage,
   ApiRun,
   ApiUserMessage,
   ApiUserMessageFields,
@@ -69,7 +70,8 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
   HttpApiEndpoint.get('listMessages', '/chats/:chatId/messages', {
     error: ChatNotFoundError,
     params: chatPath,
-    success: Schema.Array(ApiMessage),
+    query: { cursor: Schema.optionalKey(MessageId) },
+    success: ApiMessagePage,
   }),
   HttpApiEndpoint.post('askMessage', '/chats/:chatId/messages', {
     error: [ChatNotFoundError, RunActiveError, ...askLimitErrors],

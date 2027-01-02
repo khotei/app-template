@@ -27,7 +27,8 @@ export const relations = defineRelations(
   }),
 )
 
-/** The order a relational read of the table `Name` takes, besides its `where`. */
+/** The order a relational read of the table `Name` takes, and the most rows, besides its `where`. */
 export type SelectOptionsOf<Name extends keyof typeof relations> = Types.Simplify<{
+  readonly limit?: number
   readonly orderBy: DBQueryConfigRelationsOrderBy<(typeof relations)[Name], typeof relations>
 }>
