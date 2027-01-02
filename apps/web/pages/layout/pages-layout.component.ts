@@ -1,9 +1,12 @@
-import { Option, Schema } from 'effect'
+import { Number as Num, Option, Schema } from 'effect'
 import { UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 
-import { SideDrawer } from '@app-template/ui/web-kit'
+import { ChatListText } from '@app-template/ui/chat'
+import { InlineAlert, SideDrawer } from '@app-template/ui/web-kit'
 
+import { ChatList } from '#features/chat-list'
+import { IdentityGate } from '#features/identity'
 import {
   SidePanel,
   SidePanelDrawer,
@@ -12,6 +15,7 @@ import {
 } from '#pages/layout/side-panel.view'
 
 const PagesLayoutMessage = UiSchema.TaggedEnum({
+  AskedAgainIdentityGate: {},
   ChangedPage: {},
   ClickedSidePanelToggle: {},
   RequestedCloseDrawer: {},
@@ -19,6 +23,8 @@ const PagesLayoutMessage = UiSchema.TaggedEnum({
 })
 
 const PagesLayoutModel = Schema.Struct({
+  /** Counts the gate's asks for the user: what the recognition broke is back by a new key alone. */
+  attempt: Schema.Int,
   drawerOpen: Schema.Boolean,
   /** What the user last made of the side panel, on whichever page; the page says until then. */
   sidePanelOpen: Schema.Option(Schema.Boolean),
@@ -26,7 +32,7 @@ const PagesLayoutModel = Schema.Struct({
 
 const PagesLayoutProps = Schema.Struct({
   light: Schema.Literals(['ground', 'main']),
-  /** Never read: its change alone tells one page from the next, and closes the drawer. */
+  /** Of the page that is open, whose row is the current one; its change closes the drawer. */
   path: Schema.String,
   sidePanel: Schema.Literals(['open', 'rail']),
 })
@@ -42,8 +48,8 @@ const isSidePanelOpen = (
 
 /**
  * What every page stands in: the ground, the side panel, a drawer on a phone, and `main`, whose
- * `page` slot scrolls by itself. It stands before the api knows the user, so nothing in it calls the
- * api but what the slot holds back.
+ * `page` slot scrolls by itself. It stands before the api knows the user, so the gate holds that slot
+ * back, and the list of chats waits by itself.
  */
 export const PagesLayout = Html.component({
   message: PagesLayoutMessage,
@@ -52,9 +58,10 @@ export const PagesLayout = Html.component({
   props: PagesLayoutProps,
   slots: ['page'],
 }).make({
-  init: () => ({ drawerOpen: false, sidePanelOpen: Option.none() }),
+  init: () => ({ attempt: 1, drawerOpen: false, sidePanelOpen: Option.none() }),
   onPropsChange: () => PagesLayoutMessage.ChangedPage(),
   update: {
+    AskedAgainIdentityGate: ($) => $.evolve({ attempt: Num.increment }),
     ChangedPage: ($) => $.evolve({ drawerOpen: false }),
     ClickedSidePanelToggle: ($) =>
       $.evolve({ sidePanelOpen: Option.some(!isSidePanelOpen($.model, $.props)) }),
@@ -62,12 +69,23 @@ export const PagesLayout = Html.component({
     RequestedOpenDrawer: ($) => $.evolve({ drawerOpen: true }),
   },
   view: (h, model) => {
-    const { light } = h.props
+    const { light, path } = h.props
+    const Chats = (place: 'drawer' | 'panel') =>
+      ChatList(h, {
+        fallback: () => InlineAlert(h, `${ChatListText.broken} Reload the page.`),
+        key: `${place} ${model.attempt}`,
+        // The row of the chat that is open changes no route, and the drawer would stay over it.
+        onEmit: { PickedChat: () => PagesLayoutMessage.RequestedCloseDrawer() },
+        props: { path },
+      })
 
     return SideDrawer(h, {
       // On the home page itself New chat changes no route, and the drawer would stay over it.
       content: (drawer) => [
-        SidePanelDrawer(h, drawer, { onNewChat: PagesLayoutMessage.RequestedCloseDrawer() }),
+        SidePanelDrawer(h, drawer, {
+          chats: Chats('drawer'),
+          onNewChat: PagesLayoutMessage.RequestedCloseDrawer(),
+        }),
       ],
       label: sidePanelName,
       onClose: PagesLayoutMessage.RequestedCloseDrawer(),
@@ -76,6 +94,7 @@ export const PagesLayout = Html.component({
       view: (drawer) =>
         h.div.class('flex h-dvh gap-2 p-2', groundLooks[light]).children(
           SidePanel(h, drawer, {
+            chats: Chats('panel'),
             onToggle: PagesLayoutMessage.ClickedSidePanelToggle(),
             open: isSidePanelOpen(model, h.props),
           }),
@@ -88,7 +107,11 @@ export const PagesLayout = Html.component({
               h.header
                 .class('flex shrink-0 p-3 md:hidden')
                 .children(SidePanelDrawerButton(h, drawer)),
-              h.slots.page,
+              IdentityGate(h, {
+                key: String(model.attempt),
+                onEmit: { AskedAgain: () => PagesLayoutMessage.AskedAgainIdentityGate() },
+                slots: { page: h.slots.page },
+              }),
             ),
         ),
     })

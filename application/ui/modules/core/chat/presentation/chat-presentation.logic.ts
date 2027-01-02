@@ -1,9 +1,10 @@
-import { Array as Arr, Duration, Match, Option, Schema } from 'effect'
+import { Array as Arr, type Duration, Match, Option, Schema } from 'effect'
 import { AsyncResult } from 'effect/reactivity'
 import { UiSchema } from 'effect/ui'
 
 import { RunPolicy } from '@app-template/domain/chat'
 
+import { changeWait, failedReadWait } from '#chat/domain/chat/chat-read-policy'
 import { UiMessage } from '#chat/domain/message/message.model'
 import type { ListMessages } from '#chat/queries/list-messages.query'
 
@@ -57,9 +58,8 @@ export class ChatPresentationPolicy {
       Loading: () => Option.none(),
       NotFound: () => Option.none(),
       Ready: () => Option.none(),
-      Replying: () => Option.some(Duration.seconds(2)),
-      // Longer, as each failed read raises the notice of a lost api again.
-      Unavailable: () => Option.some(Duration.seconds(10)),
+      Replying: () => Option.some(changeWait),
+      Unavailable: () => Option.some(failedReadWait),
       UserUnknown: () => Option.none(),
     })
 

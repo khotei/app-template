@@ -15,6 +15,7 @@ export {
   showAskNotice,
 } from '#chat/elements/ask-form/ask-form.view'
 export { AssistantNote } from '#chat/elements/assistant-note/assistant-note.view'
+export { ChatRow } from '#chat/elements/chat-row/chat-row.view'
 export {
   MessageItem,
   MessageList,
