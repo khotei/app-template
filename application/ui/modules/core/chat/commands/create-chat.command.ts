@@ -4,6 +4,7 @@ import { Api } from '@app-template/api/rest'
 
 import { ApiClient } from '#api-client'
 import { MessageString } from '#chat/domain/message/message.util'
+import { ListChats } from '#chat/queries/list-chats.query'
 
 /** Makes a chat of its first question and answers the chat. */
 export class CreateChat extends UiHttpApi.CommandService<CreateChat>()(
@@ -14,6 +15,7 @@ export class CreateChat extends UiHttpApi.CommandService<CreateChat>()(
     client: ApiClient,
     endpoint: 'create',
     group: 'chats',
+    invalidates: () => [ListChats],
     request: ({ text }) => ({ payload: { message: { text } } }),
   },
 ) {}
